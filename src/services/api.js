@@ -320,8 +320,8 @@ export const adminGetOrder = (id) => adminFetch(`/admin/orders/${encodeURICompon
 
 export const adminDeleteOrder = (id) => adminFetch(`/admin/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-export const adminUpdateOrderStatus = (id, status) =>
-  adminFetch(`/admin/orders/${encodeURIComponent(id)}/status`, jsonBody('PATCH', { status }));
+export const adminUpdateOrderStatus = (id, status, cancelReason) =>
+  adminFetch(`/admin/orders/${encodeURIComponent(id)}/status`, jsonBody('PATCH', { status, cancelReason }));
 
 export const adminGetAnalytics = () => adminFetch('/admin/analytics');
 

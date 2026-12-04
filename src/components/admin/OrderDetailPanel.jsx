@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Phone, MessageCircle, Mail, Copy, MapPin, Package, Trash2, Check, Truck, Clock, StickyNote, Ban } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminTheme } from '../../context/AdminThemeContext';
@@ -25,6 +25,14 @@ const OrderDetailPanel = ({ order, onClose, onStatusChange, onDelete, updatingId
       document.body.style.overflow = prev;
     };
   }, [onClose]);
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  // Reset the cancel form when another order is opened.
+  useEffect(() => {
+    setCancelOpen(false);
+    setReason('');
+  }, [order?.id]);
 
   if (!order) return null;
 
@@ -90,7 +98,15 @@ const OrderDetailPanel = ({ order, onClose, onStatusChange, onDelete, updatingId
           <section className={`rounded-2xl border p-4 ${card}`}>
             {cancelled ? (
               <div className="flex items-center gap-3 text-rose-500 font-semibold text-sm">
-                <Ban size={18} /> This order was cancelled.
+                <Ban size={18} className="shrink-0" />
+                <div>
+                  <p>This order was cancelled.</p>
+                  {order.cancelReason && (
+                    <p className={`mt-1 font-normal whitespace-pre-wrap ${isDark ? 'text-rose-200' : 'text-rose-700'}`}>
+                      <span className="font-semibold">Reason: </span>{order.cancelReason}
+                    </p>
+                  )}
+                </div>
               </div>
             ) : (
               <ol className="flex items-center">
@@ -130,7 +146,7 @@ const OrderDetailPanel = ({ order, onClose, onStatusChange, onDelete, updatingId
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => window.confirm(`Cancel order ${order.orderNumber || ''}? The customer will be notified by email.`) && onStatusChange(key, 'cancelled')}
+                  onClick={() => setCancelOpen(true)}
                   className={`inline-flex items-center justify-center gap-2 rounded-xl border font-semibold text-sm px-4 py-2.5 transition-colors cursor-pointer disabled:opacity-60 ${isDark ? 'border-rose-500/30 text-rose-300 hover:bg-rose-500/10' : 'border-rose-200 text-rose-600 hover:bg-rose-50'}`}
                 >
                   <Ban size={15} /> Cancel
@@ -147,6 +163,54 @@ const OrderDetailPanel = ({ order, onClose, onStatusChange, onDelete, updatingId
                 </button>
               )}
             </div>
+            {cancelOpen && !cancelled && (
+              <form
+                className={`mt-3 rounded-xl border p-3 space-y-2 ${isDark ? 'border-rose-500/30 bg-rose-500/5' : 'border-rose-200 bg-rose-50'}`}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const r = reason.trim();
+                  if (r.length < 3) {
+                    toast.error('Please write the reason for cancelling.');
+                    return;
+                  }
+                  onStatusChange(key, 'cancelled', r);
+                }}
+              >
+                <label htmlFor="cancel-reason" className={`block text-xs font-bold ${isDark ? 'text-rose-200' : 'text-rose-700'}`}>
+                  Reason for cancelling {order.orderNumber || 'this order'} <span aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="cancel-reason"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  required
+                  autoFocus
+                  placeholder="e.g. Customer not answering calls, fake order, customer changed mind…"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-400 ${isDark ? 'bg-[#0b101c] border-white/10 text-white' : 'bg-white border-rose-200 text-slate-900'}`}
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[11px] ${sub}`}>{reason.length}/500 · Only admins see this. The customer gets a cancellation email.</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setCancelOpen(false); setReason(''); }}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${isDark ? 'border-white/10 text-slate-300' : 'border-slate-200 text-slate-600'}`}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+                    >
+                      {busy ? 'Cancelling…' : 'Cancel order'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
             <p className={`mt-2 text-[11px] ${sub}`}>The customer receives an email when the status changes.</p>
           </section>
 

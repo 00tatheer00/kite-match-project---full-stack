@@ -123,15 +123,16 @@ const AdminOrdersPage = () => {
     }
   };
 
-  const handleStatusChange = async (orderId, status) => {
+  const handleStatusChange = async (orderId, status, cancelReason) => {
     setUpdatingId(orderId);
     setError("");
     try {
-      const updated = await adminUpdateOrderStatus(orderId, status);
+      const updated = await adminUpdateOrderStatus(orderId, status, cancelReason);
       toast.success(`${orders.find((x) => orderKeyOf(x) === orderId)?.orderNumber || "Order"} marked as ${STATUS_META[status]?.label || status}`);
       // Update in list + panel
       setOrders((prev) => prev.map((o) => (orderKeyOf(o) === orderId ? { ...o, ...updated, status } : o)));
       if (orderKeyOf(selectedOrder) === orderId) setSelectedOrder({ ...selectedOrder, ...updated, status });
+      if (status === "cancelled" && updated?.reasonSaved === false) toast("Order cancelled, but the reason could not be saved (database update pending).", { icon: "⚠️" });
       if (updated?.customerNotified === false && updated?.email) toast("Status saved, but the customer email could not be sent.", { icon: "⚠️" });
     } catch (err) {
       toast.error(err.message || "Failed to update status");
